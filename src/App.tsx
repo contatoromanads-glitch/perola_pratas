@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Index from '@/pages/Index'
 import Links from '@/pages/Links'
@@ -7,6 +8,46 @@ import NotFound from '@/pages/NotFound'
 import Termos from '@/pages/Termos'
 import Privacidade from '@/pages/Privacidade'
 import Adminterno from '@/pages/Adminterno'
+
+const BASE_URL = 'https://perolapratas.com.br'
+
+function getCanonicalPath(pathname: string): string {
+  const clean = pathname.toLowerCase().replace(/\/+$/, '') || '/'
+  if (clean === '/lp') return '/'
+  if (clean === '/home-legada') return '/institucional'
+  if (clean === '/linkbio' || clean === '/link-bio') return '/links'
+  return clean
+}
+
+function RouteSeoSync() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const cleanPath = getCanonicalPath(pathname)
+    const isAdmin = cleanPath.startsWith('/adminterno')
+    const canonicalUrl = `${BASE_URL}${cleanPath === '/' ? '/' : cleanPath}`
+
+    let canonicalEl = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link')
+      canonicalEl.rel = 'canonical'
+      document.head.appendChild(canonicalEl)
+    }
+    canonicalEl.href = canonicalUrl
+
+    let robotsEl = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (!robotsEl) {
+      robotsEl = document.createElement('meta')
+      robotsEl.name = 'robots'
+      document.head.appendChild(robotsEl)
+    }
+    robotsEl.content = isAdmin
+      ? 'noindex, nofollow'
+      : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  }, [pathname])
+
+  return null
+}
 
 function LegacyRedirect() {
   const location = useLocation()
@@ -24,6 +65,7 @@ function NormalizeUrl({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteSeoSync />
       <NormalizeUrl>
         <Routes>
           <Route path="/" element={<LpVip />} />
